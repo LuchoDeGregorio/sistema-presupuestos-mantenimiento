@@ -7,39 +7,68 @@ st.set_page_config(layout="wide")
 
 # ---------------- CONFIGURACION ----------------
 
-# Crear carpetas si no existen
+#os.makedirs("presupuestos", exist_ok=True)
+DESKTOP = os.path.join(
+    os.path.expanduser("~"),
+    "Desktop"
+)
+
+PRESUPUESTOS_DIR = os.path.join(
+    DESKTOP,
+    "Presupuestos"
+)
+
+os.makedirs(
+    PRESUPUESTOS_DIR,
+    exist_ok=True
+)
+
 os.makedirs("uploads", exist_ok=True)
 os.makedirs("data", exist_ok=True)
 
-CSV_FILE = "data/presupuestos.csv"
+EXCEL_FILE = "data/presupuestos.xlsx"
 
-# Crear CSV vacío si no existe
-if not os.path.exists(CSV_FILE):
+if not os.path.exists(EXCEL_FILE):
 
-    df_vacio = pd.DataFrame(
-        columns=[
-            "fecha",
-            "sitio",
-            "rubro",
-            "descripcion",
+    df_vacio = pd.DataFrame(columns=[
 
-            "excel_complementario",
-            "excel_costo",
+        "id_interno",
+        "id_v10",
+        "fecha_ingreso",
 
-            "word",
+        "sitio",
+        "detalle",
 
-            "pdf_presupuesto",
-            "pdf_informe",
+        "estado",
+        "version",
 
-            "estado"
-        ]
+        "empresa",
+
+        "costo",
+        "venta",
+        "venta_redeterminada",
+
+        "mail_origen",
+
+        "archivos",
+
+        "fecha_envio",
+        "fecha_cierre",
+
+        "ruta_carpeta",
+
+        "fecha_ultima_modificacion"
+
+    ])
+
+    df_vacio.to_excel(
+        EXCEL_FILE,
+        index=False
     )
-
-    df_vacio.to_csv(CSV_FILE, index=False)
 
 # ---------------- TITULO ----------------
 
-st.title("Sistema de Presupuestos")
+st.title("Sistema de Gestión de Presupuestos")
 
 # ---------------- FORMULARIO ----------------
 
@@ -47,33 +76,11 @@ with st.form("form_presupuesto"):
 
     sitio = st.text_input("Sitio")
 
-    rubro = st.text_input("Rubro")
+    detalle = st.text_area("Detalle")
 
-    descripcion = st.text_area("Descripción")
-
-    excel_complementario = st.file_uploader(
-    "Subir Complementario",
-    type=["xlsx", "xls"]
-    )
-
-    excel_costo = st.file_uploader(
-    "Subir Costo",
-    type=["xlsx", "xls"]
-    )
-
-    word = st.file_uploader(
-        "Subir carta comercial",
-        type=["docx"]
-    )
-    
-    pdf_presupuesto = st.file_uploader(
-    "Subir Presupuesto PDF",
-    type=["pdf"]
-    )
-
-    pdf_informe = st.file_uploader(
-        "Subir Informe Técnico PDF",
-        type=["pdf"]
+    archivos = st.file_uploader(
+        "Adjuntar archivos",
+        accept_multiple_files=True
     )
 
     submit = st.form_submit_button("Guardar")
@@ -82,132 +89,117 @@ with st.form("form_presupuesto"):
 
         fecha = datetime.now()
 
-        complementario_name = ""
-        costo_name = ""
-        word_name = ""
-        pdf_presupuesto_name = ""
-        pdf_informe_name = ""
+        nombre_carpeta = (
+            "TEMP_" +
+            fecha.strftime("%Y%m%d_%H%M%S")
+        )
 
-        # ---------------- GUARDAR COMPLEMENTARIO ----------------
+       # ruta_carpeta = os.path.join(
+       #     "presupuestos",
+       #     nombre_carpeta
+       # )
+        
+        ruta_carpeta = os.path.join(
+        PRESUPUESTOS_DIR,
+        nombre_carpeta
+        )
 
-        if excel_complementario:
+        os.makedirs(
+            ruta_carpeta,
+            exist_ok=True
+        )
 
-            complementario_name = excel_complementario.name
-
-            with open(
-                f"uploads/{excel_complementario.name}",
-                "wb"
-            ) as f:
-
-                f.write(excel_complementario.getbuffer())
-
-        # ---------------- GUARDAR COSTO ----------------
-
-        if excel_costo:
-
-            costo_name = excel_costo.name
-
-            with open(
-                f"uploads/{excel_costo.name}",
-                "wb"
-            ) as f:
-
-                f.write(excel_costo.getbuffer())
-
-        # ---------------- GUARDAR WORD ----------------
-
-        if word:
-
-            word_name = word.name
-
-            with open(
-                f"uploads/{word.name}",
-                "wb"
-            ) as f:
-
-                f.write(word.getbuffer())
-                
-        # ---------------- GUARDAR PRESUPUESTO PDF ----------------
-
-        if pdf_presupuesto:
-
-            pdf_presupuesto_name = pdf_presupuesto.name
-
-            with open(
-                f"uploads/{pdf_presupuesto.name}",
-                "wb"
-            ) as f:
-
-                f.write(pdf_presupuesto.getbuffer())
-
-        # ---------------- GUARDAR INFORME PDF ----------------
-
-        if pdf_informe:
-
-            pdf_informe_name = pdf_informe.name
-
-            with open(
-                f"uploads/{pdf_informe.name}",
-                "wb"
-            ) as f:
-
-                f.write(pdf_informe.getbuffer())
-
-        # ---------------- NUEVO REGISTRO ----------------
-        nuevo = pd.DataFrame([{
-
-            "fecha": fecha,
-            "sitio": sitio,
-            "rubro": rubro,
-            "descripcion": descripcion,
-
-            "excel_complementario": complementario_name,
-            "excel_costo": costo_name,
-
-            "word": word_name,
-
-            "pdf_presupuesto": pdf_presupuesto_name,
-            "pdf_informe": pdf_informe_name,
-
-            "estado": "Pendiente"
-
-        }])
+        archivos_guardados = []
         
 
-        viejo = pd.read_csv(CSV_FILE)
+        if archivos:
+
+            for archivo in archivos:
+                
+                ruta = os.path.join(
+                    ruta_carpeta,
+                    archivo.name
+                )
+
+                with open(ruta, "wb") as f:
+
+                    f.write(archivo.getbuffer())
+
+                archivos_guardados.append(
+                    archivo.name
+                )
+
+        nuevo = pd.DataFrame([{
+
+            "id_interno": "",
+            "id_v10": "",
+
+            "fecha_ingreso": fecha,
+
+            "sitio": sitio,
+            "detalle": detalle,
+
+            "estado": "Pendiente",
+            "version": 1,
+
+            "empresa": "",
+
+            "costo": "",
+            "venta": "",
+            "venta_redeterminada": "",
+
+            "mail_origen": "",
+
+            "archivos": ";".join(archivos_guardados),
+
+            "fecha_envio": "",
+            "fecha_cierre": "",
+
+            "ruta_carpeta": ruta_carpeta,
+
+            "fecha_ultima_modificacion": fecha
+
+        }])
+
+        viejo = pd.read_excel(EXCEL_FILE)
 
         df = pd.concat(
             [viejo, nuevo],
             ignore_index=True
         )
 
-        df.to_csv(CSV_FILE, index=False)
+        df.to_excel(
+            EXCEL_FILE,
+            index=False
+        )
 
         st.success("Presupuesto cargado")
 
-# ---------------- PRESUPUESTOS ----------------
+# ---------------- CARGAR DATOS ----------------
 
-st.subheader("Presupuestos Entrantes")
-
-df = pd.read_csv(CSV_FILE)
+df = pd.read_excel(EXCEL_FILE)
 
 # ---------------- INDICADORES ----------------
 
-pendientes = len(df[df["estado"] == "Pendiente"])
-
-correcciones = len(
-    df[df["estado"] == "Corrección solicitada"]
+pendientes = len(
+    df[df["estado"] == "Pendiente"]
 )
 
-procesados = len(df[df["estado"] == "Procesado"])
+devueltos = len(
+    df[df["estado"] == "Devuelto al Sitio"]
+)
+
+cerrados = len(
+    df[df["estado"] == "Cerrado"]
+)
 
 total = len(df)
 
 col1, col2, col3, col4 = st.columns(4)
 
 col1.metric("Pendientes", pendientes)
-col2.metric("Correcciones", correcciones)
-col3.metric("Procesados", procesados)
+col2.metric("Devueltos", devueltos)
+col3.metric("Cerrados", cerrados)
 col4.metric("Total", total)
 
 st.markdown("---")
@@ -219,8 +211,11 @@ filtro_estado = st.selectbox(
     [
         "Todos",
         "Pendiente",
-        "Corrección solicitada",
-        "Procesado"
+        "En Proceso",
+        "Devuelto al Sitio",
+        "Enviado al Cliente",
+        "Observado por Cliente",
+        "Cerrado"
     ]
 )
 
@@ -234,11 +229,17 @@ if filtro_estado != "Todos":
 
 # ---------------- TABLA ----------------
 
+st.subheader("Presupuestos")
+
 tabla_resumen = df_filtrado[
     [
-        "fecha",
+        "id_v10",
+        "fecha_ingreso",
         "sitio",
-        "rubro",
+        "detalle",
+        "costo",
+        "venta",
+        "version",
         "estado"
     ]
 ]
@@ -265,107 +266,58 @@ if len(df_filtrado) > 0:
 
     st.subheader("Detalle del presupuesto")
 
-    st.write(f"📅 Fecha: {row['fecha']}")
+    st.write(f"📅 Fecha: {row['fecha_ingreso']}")
     st.write(f"🏢 Sitio: {row['sitio']}")
-    st.write(f"🔧 Rubro: {row['rubro']}")
-    st.write(f"📝 Descripción: {row['descripcion']}")
-
-    # ---------------- ESTADO ----------------
+    st.write(f"📝 Detalle: {row['detalle']}")
+    st.write(f"🔢 ID V10: {row['id_v10']}")
+    st.write(f"🔄 Versión: V{row['version']}")
+    st.write(f"📁 Carpeta: {row['ruta_carpeta']}")
 
     estados = [
         "Pendiente",
-        "Corrección solicitada",
-        "Procesado"
+        "En Proceso",
+        "Devuelto al Sitio",
+        "Enviado al Cliente",
+        "Observado por Cliente",
+        "Cerrado"
     ]
+
+    estado_actual = row["estado"]
+
+    if estado_actual not in estados:
+        estado_actual = "Pendiente"
 
     nuevo_estado = st.selectbox(
         "Estado",
         estados,
-        index=estados.index(row['estado'])
+        index=estados.index(estado_actual)
     )
 
-    df.at[seleccion, 'estado'] = nuevo_estado
+    if nuevo_estado != row["estado"]:
 
-    # ---------------- DESCARGAS ----------------
+        df.at[seleccion, "estado"] = nuevo_estado
+        df.at[
+            seleccion,
+            "fecha_ultima_modificacion"
+        ] = datetime.now()
 
-# ---------------- DESCARGAR COMPLEMENTARIO ----------------
+        df.to_excel(
+            EXCEL_FILE,
+            index=False
+        )
 
-    if row['excel_complementario'] != "":
+    st.markdown("---")
 
-        archivo_path = f"uploads/{row['excel_complementario']}"
+    st.subheader("Archivos asociados")
 
-        if os.path.exists(archivo_path):
+    if pd.notna(row["archivos"]):
 
-            with open(archivo_path, "rb") as file:
+        lista_archivos = str(
+            row["archivos"]
+        ).split(";")
 
-                st.download_button(
-                    label="⬇ Descargar Complementario",
-                    data=file,
-                    file_name=row['excel_complementario']
-                )
+        for archivo in lista_archivos:
 
-    # ---------------- DESCARGAR COSTO ----------------
+            if archivo.strip() != "":
 
-    if row['excel_costo'] != "":
-
-        archivo_path = f"uploads/{row['excel_costo']}"
-
-        if os.path.exists(archivo_path):
-
-            with open(archivo_path, "rb") as file:
-
-                st.download_button(
-                    label="⬇ Descargar Costo",
-                    data=file,
-                    file_name=row['excel_costo']
-                )
-
-    # ---------------- DESCARGAR WORD ----------------
-
-    if row['word'] != "":
-
-        archivo_path = f"uploads/{row['word']}"
-
-        if os.path.exists(archivo_path):
-
-            with open(archivo_path, "rb") as file:
-
-                st.download_button(
-                    label="⬇ Descargar Carta Comercial",
-                    data=file,
-                    file_name=row['word']
-                )
-
-    # ---------------- DESCARGAR PRESUPUESTO PDF ----------------
-
-    if row['pdf_presupuesto'] != "":
-
-        archivo_path = f"uploads/{row['pdf_presupuesto']}"
-
-        if os.path.exists(archivo_path):
-
-            with open(archivo_path, "rb") as file:
-
-                st.download_button(
-                    label="⬇ Descargar Presupuesto PDF",
-                    data=file,
-                    file_name=row['pdf_presupuesto']
-                )
-
-    # ---------------- DESCARGAR INFORME PDF ----------------
-
-    if row['pdf_informe'] != "":
-
-        archivo_path = f"uploads/{row['pdf_informe']}"
-
-        if os.path.exists(archivo_path):
-
-            with open(archivo_path, "rb") as file:
-
-                st.download_button(
-                    label="⬇ Descargar Informe Técnico",
-                    data=file,
-                    file_name=row['pdf_informe']
-                )
-    # ---------------- GUARDAR ----------------git status
-    df.to_csv(CSV_FILE, index=False)
+                st.write(f"📄 {archivo}")
